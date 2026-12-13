@@ -73,18 +73,30 @@ export function repoEligible(meta) {
 }
 
 /**
- * Keeps the user's own non-merge commits, de-duplicated by SHA across
- * branches, newest first.
+ * True for commits made by automation (Dependabot, Renovate, GitHub Actions…).
+ * Checks the linked GitHub account first, then the raw git author name/email,
+ * since bot commits aren't always linked to an account.
  */
-export function selectCommits(commitLists, { user }) {
+export function isBotCommit(c) {
+  if (c?.author?.type === "Bot") return true;
+  if (c?.author?.login && isBotLogin(c.author.login)) return true;
+  const name = c?.commit?.author?.name ?? "";
+  const email = c?.commit?.author?.email ?? "";
+  return /\[bot\]/i.test(name) || /\[bot\]@/i.test(email);
+}
+
+/**
+ * Keeps every non-merge, non-bot commit, de-duplicated by SHA across branches,
+ * newest first. Commits aren't filtered by author: anything in a repo the user
+ * pushed to counts as their work, including commits authored by Claude Code.
+ */
+export function selectCommits(commitLists) {
   const seen = new Map();
   for (const list of commitLists) {
     for (const c of list ?? []) {
       if (!c?.sha || seen.has(c.sha)) continue;
       if ((c.parents?.length ?? 0) > 1) continue; // merge commit
-      const login = c.author?.login ?? "";
-      if (login.toLowerCase() !== user.toLowerCase()) continue;
-      if (c.author?.type === "Bot" || isBotLogin(login)) continue;
+      if (isBotCommit(c)) continue;
       const date = c.commit?.author?.date ?? c.commit?.committer?.date;
       seen.set(c.sha, { sha: c.sha, date, message: c.commit?.message ?? "" });
     }

@@ -1,7 +1,9 @@
 // Builds now.json for the site's "Currently working on" section.
 //
 // 1. Reads the user's public GitHub events to find repos/branches pushed to recently.
-// 2. Fetches the user's own commits on those branches (public, non-fork repos only).
+// 2. Fetches the commits on those branches (public, non-fork repos only). Commits
+//    aren't filtered by author, so ones made with Claude Code count too; only
+//    merges and bot commits are dropped.
 // 3. Asks Claude for a one or two sentence summary per repo, but only for repos
 //    whose commits changed since the published now.json. Unchanged repos keep
 //    their old summary, so a quiet day makes no model calls at all.
@@ -151,12 +153,12 @@ async function main() {
     }
     const lists = [];
     for (const branch of branches) {
-      const q = new URLSearchParams({ sha: branch, author: user, since, per_page: "50" });
+      const q = new URLSearchParams({ sha: branch, since, per_page: "50" });
       lists.push(await gh(`repos/${full}/commits?${q}`));
     }
-    const commits = selectCommits(lists, { user });
+    const commits = selectCommits(lists);
     if (commits.length === 0) {
-      console.log(`${full}: no commits by ${user} in the window`);
+      console.log(`${full}: no non-bot commits in the window`);
       continue;
     }
     candidates.push({ meta, commits });

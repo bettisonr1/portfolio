@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import NowSection from "./NowSection";
+import Section from "./Section";
 import profile from "./profile";
 
 // Strips the scheme so links read as "linkedin.com/in/..." on the page.
@@ -25,7 +27,32 @@ const blogPosts = [
   }
 ];
 
+const SECTIONS = ["now", "blog", "contact"];
+
+// Wide screens start with every panel open; phones start with them closed so
+// the whole site fits in about one screen. A #section link opens its panel.
+function initialOpen() {
+  const startOpen = !window.matchMedia("(max-width: 639px)").matches;
+  const open = Object.fromEntries(SECTIONS.map((id) => [id, startOpen]));
+  const target = window.location.hash.slice(1);
+  if (target in open) open[target] = true;
+  return open;
+}
+
 export default function App() {
+  const [open, setOpen] = useState(initialOpen);
+  const toggle = (id) => (value) => setOpen((o) => ({ ...o, [id]: value }));
+  const allOpen = SECTIONS.every((id) => open[id]);
+
+  useEffect(() => {
+    const onHash = () => {
+      const id = window.location.hash.slice(1);
+      if (SECTIONS.includes(id)) setOpen((o) => ({ ...o, [id]: true }));
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
   return (
     <main className="mx-auto max-w-4xl px-4 py-10 md:px-8">
       <header className="mb-8 border-4 border-black bg-[#fef7d7] p-6 shadow-[8px_8px_0_#000]">
@@ -41,12 +68,14 @@ export default function App() {
         <div className="mt-5 flex flex-wrap gap-3 text-xl">
           <a
             href="#blog"
+            onClick={() => toggle("blog")(true)}
             className="border-2 border-black bg-[#87d8ff] px-3 py-2 text-black transition hover:-translate-y-0.5 hover:bg-[#63c6f6]"
           >
             Blog
           </a>
           <a
             href="#contact"
+            onClick={() => toggle("contact")(true)}
             className="border-2 border-black bg-[#87d8ff] px-3 py-2 text-black transition hover:-translate-y-0.5 hover:bg-[#63c6f6]"
           >
             Contact
@@ -64,13 +93,25 @@ export default function App() {
         </div>
       </header>
 
-      <NowSection />
+      <div className="-mt-3 mb-3 flex justify-end">
+        <button
+          type="button"
+          onClick={() => setOpen(Object.fromEntries(SECTIONS.map((id) => [id, !allOpen])))}
+          className="border-2 border-black bg-[#fffaf0] px-3 py-1.5 text-lg uppercase hover:bg-[#ffcf56]"
+        >
+          {allOpen ? "Close all" : "Open all"}
+        </button>
+      </div>
 
-      <section
+      <NowSection open={open.now} onToggle={toggle("now")} />
+
+      <Section
         id="blog"
-        className="mb-8 border-4 border-black bg-[#fffaf0] p-6 shadow-[8px_8px_0_#000]"
+        title="Blog"
+        meta={`${blogPosts.length} ${blogPosts.length === 1 ? "post" : "posts"}`}
+        open={open.blog}
+        onToggle={toggle("blog")}
       >
-        <h2 className="mb-4 text-4xl uppercase tracking-wider">Blog</h2>
         {blogPosts.map((post) => (
           <article
             key={post.id}
@@ -80,20 +121,22 @@ export default function App() {
             <p className="text-2xl leading-7 text-[#1f2937]">{post.excerpt}</p>
           </article>
         ))}
-      </section>
+      </Section>
 
-      <section
+      <Section
         id="contact"
-        className="border-4 border-black bg-[#fffaf0] p-6 shadow-[8px_8px_0_#000]"
+        title="Contact"
+        meta={contacts.map(({ label }) => label).join(" · ")}
+        open={open.contact}
+        onToggle={toggle("contact")}
       >
-        <h2 className="mb-4 text-4xl uppercase tracking-wider">Contact</h2>
         {contacts.map(({ label, href, text }) => (
           <p key={label} className="mb-2 text-2xl last:mb-0">
             {label}:{" "}
             {href ? (
               <a
                 href={href}
-                className="underline decoration-2 underline-offset-4 hover:bg-[#ffcf56]"
+                className="underline decoration-2 underline-offset-4 [overflow-wrap:anywhere] hover:bg-[#ffcf56]"
                 {...(href.startsWith("http") && { target: "_blank", rel: "noreferrer" })}
               >
                 {text}
@@ -103,7 +146,7 @@ export default function App() {
             )}
           </p>
         ))}
-      </section>
+      </Section>
     </main>
   );
 }

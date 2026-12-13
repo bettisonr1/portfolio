@@ -82,3 +82,12 @@ You can also switch to access key secrets if needed (`AWS_ACCESS_KEY_ID`, `AWS_S
 3. Add CV upload/storage strategy.
 4. Add contact form persistence and anti-spam.
 5. Complete ECS service/image deployment wiring in Terraform + workflow.
+
+## Site deploys
+
+`.github/workflows/deploy-site.yml` publishes the frontend after a merge to `main` that changes `frontend/**` (or by hand with "Run workflow" in the Actions tab). It builds with `npm ci`, uploads `frontend/dist` to the site bucket (hashed files in `assets/` cached for a year, everything else `no-cache`), then invalidates CloudFront. To roll back, revert the commit on `main` or re-run the workflow from an earlier commit.
+
+One-time setup:
+
+1. IAM role `portfolio-site-deploy`, trusting the GitHub OIDC provider for `repo:bettisonr1/portfolio:ref:refs/heads/main`, with only: `s3:ListBucket` on the bucket, `s3:PutObject` and `s3:DeleteObject` on `bucket/*`, and `cloudfront:CreateInvalidation` on the distribution.
+2. Repository variables: `AWS_REGION`, `DEPLOY_ROLE_ARN`, `SITE_BUCKET` (`portfolio-prod-frontend-site`), `CLOUDFRONT_DISTRIBUTION_ID`.

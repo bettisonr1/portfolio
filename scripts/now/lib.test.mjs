@@ -9,6 +9,7 @@ import {
   pushTargetsFromEvents,
   repoAllowed,
   repoEligible,
+  isBotCommit,
   sameFeed,
   selectCommits,
 } from "./lib.mjs";
@@ -70,16 +71,21 @@ const commit = (sha, date, message, extra = {}) => ({
   ...extra,
 });
 
-test("selectCommits dedupes across branches and drops merges, bots and others", () => {
+test("selectCommits dedupes across branches, drops merges and bots, keeps any human author", () => {
   const main = [commit("1", "2026-12-02T00:00:00Z", "first"), commit("2", "2026-12-05T00:00:00Z", "second")];
   const feature = [
     commit("2", "2026-12-05T00:00:00Z", "second"),
     commit("3", "2026-12-06T00:00:00Z", "Merge branch", { parents: [{}, {}] }),
     commit("4", "2026-12-07T00:00:00Z", "bump", { author: { login: "renovate[bot]", type: "Bot" } }),
-    commit("5", "2026-12-07T00:00:00Z", "theirs", { author: { login: "someone" } }),
+    commit("5", "2026-12-08T00:00:00Z", "via Claude Code", { author: { login: "claude", type: "User" } }),
+    commit("6", "2026-12-09T00:00:00Z", "unlinked author", { author: null }),
+    commit("7", "2026-12-09T00:00:00Z", "ci bump", {
+      author: null,
+      commit: { message: "ci bump", author: { date: "2026-12-09T00:00:00Z", name: "github-actions[bot]", email: "41898282+github-actions[bot]@users.noreply.github.com" } },
+    }),
   ];
-  const out = selectCommits([main, feature, null], { user });
-  assert.deepEqual(out.map((c) => c.sha), ["2", "1"]);
+  const out = selectCommits([main, feature, null]);
+  assert.deepEqual(out.map((c) => c.sha), ["6", "5", "2", "1"]);
 });
 
 test("fingerprint ignores order and changes with content", () => {
@@ -119,4 +125,11 @@ test("sameFeed ignores generatedAt only", () => {
   assert.equal(sameFeed(a, { generatedAt: "2", items: [{ ...item }] }), true);
   assert.equal(sameFeed(a, { generatedAt: "2", items: [{ ...item, summary: "t" }] }), false);
   assert.equal(sameFeed(null, a), false);
+});
+
+test("isBotCommit spots bots by account or by git author", () => {
+  assert.equal(isBotCommit({ author: { login: "dependabot[bot]", type: "Bot" } }), true);
+  assert.equal(isBotCommit({ author: null, commit: { author: { name: "renovate[bot]" } } }), true);
+  assert.equal(isBotCommit({ author: { login: "claude", type: "User" }, commit: { author: { name: "Claude" } } }), false);
+  assert.equal(isBotCommit({ author: null, commit: { author: { name: "Rob" } } }), false);
 });

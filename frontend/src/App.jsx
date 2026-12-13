@@ -1,4 +1,16 @@
 import NowSection from "./NowSection";
+import profile from "./profile";
+
+// Strips the scheme so links read as "linkedin.com/in/..." on the page.
+const display = (url) => url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+
+const contacts = [
+  profile.email && { label: "Email", href: `mailto:${profile.email}`, text: profile.email },
+  profile.phone && { label: "Phone", href: `tel:${profile.phone.replace(/\s/g, "")}`, text: profile.phone },
+  profile.location && { label: "Location", text: profile.location },
+  profile.linkedin && { label: "LinkedIn", href: profile.linkedin, text: display(profile.linkedin) },
+  profile.github && { label: "GitHub", href: profile.github, text: display(profile.github) }
+].filter(Boolean);
 
 const blogPosts = [
   {
@@ -21,10 +33,10 @@ export default function App() {
           Retro Portfolio Mode
         </p>
         <h1 className="mb-2 text-5xl uppercase tracking-widest text-[#0f172a]">
-          Your Name
+          {profile.name}
         </h1>
         <p className="text-2xl text-[#1f2937]">
-          Software Engineer | Builder | Problem Solver
+          {profile.tagline}
         </p>
         <div className="mt-5 flex flex-wrap gap-3 text-xl">
           <a
@@ -39,14 +51,16 @@ export default function App() {
           >
             Contact
           </a>
-          <a
-            className="border-2 border-black bg-[#ff8f8f] px-3 py-2 text-black transition hover:-translate-y-0.5 hover:bg-[#f77272]"
-            href="/cv.pdf"
-            target="_blank"
-            rel="noreferrer"
-          >
-            View CV
-          </a>
+          {profile.cv && (
+            <a
+              className="border-2 border-black bg-[#ff8f8f] px-3 py-2 text-black transition hover:-translate-y-0.5 hover:bg-[#f77272]"
+              href={profile.cv}
+              target="_blank"
+              rel="noreferrer"
+            >
+              View CV
+            </a>
+          )}
         </div>
       </header>
 
@@ -73,9 +87,22 @@ export default function App() {
         className="border-4 border-black bg-[#fffaf0] p-6 shadow-[8px_8px_0_#000]"
       >
         <h2 className="mb-4 text-4xl uppercase tracking-wider">Contact</h2>
-        <p className="mb-2 text-2xl">Email: hello@example.com</p>
-        <p className="mb-2 text-2xl">LinkedIn: linkedin.com/in/your-profile</p>
-        <p className="text-2xl">GitHub: github.com/your-username</p>
+        {contacts.map(({ label, href, text }) => (
+          <p key={label} className="mb-2 text-2xl last:mb-0">
+            {label}:{" "}
+            {href ? (
+              <a
+                href={href}
+                className="underline decoration-2 underline-offset-4 hover:bg-[#ffcf56]"
+                {...(href.startsWith("http") && { target: "_blank", rel: "noreferrer" })}
+              >
+                {text}
+              </a>
+            ) : (
+              text
+            )}
+          </p>
+        ))}
       </section>
     </main>
   );

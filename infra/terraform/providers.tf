@@ -1,5 +1,13 @@
 terraform {
-  required_version = ">= 1.6.0"
+  required_version = ">= 1.10.0"
+
+  backend "s3" {
+    bucket       = "portfolio-terraform-state-103942587771"
+    key          = "portfolio/prod/terraform.tfstate"
+    region       = "eu-west-2"
+    encrypt      = true
+    use_lockfile = true
+  }
 
   required_providers {
     aws = {

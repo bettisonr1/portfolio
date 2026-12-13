@@ -3,9 +3,14 @@ output "frontend_bucket_name" {
   value       = aws_s3_bucket.frontend.bucket
 }
 
-output "frontend_website_url" {
-  description = "Public website endpoint"
-  value       = aws_s3_bucket_website_configuration.frontend.website_endpoint
+output "frontend_cloudfront_domain" {
+  description = "CloudFront domain for the frontend"
+  value       = aws_cloudfront_distribution.frontend.domain_name
+}
+
+output "frontend_cloudfront_distribution_id" {
+  description = "CloudFront distribution ID (for cache invalidations)"
+  value       = aws_cloudfront_distribution.frontend.id
 }
 
 output "backend_ecr_repository_url" {

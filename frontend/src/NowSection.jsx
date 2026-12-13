@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Section from "./Section";
 
 // "Currently working on": reads /data/now.json, which a daily GitHub Actions
 // job (.github/workflows/now.yml) writes to the site bucket. Renders nothing
@@ -17,7 +18,7 @@ function timeAgo(iso) {
   return relative.format(Math.round(hours / 24), "day");
 }
 
-export default function NowSection() {
+export default function NowSection({ open, onToggle }) {
   const [items, setItems] = useState(null);
 
   useEffect(() => {
@@ -40,12 +41,14 @@ export default function NowSection() {
 
   if (items === null) return null;
 
+  const latest = items[0]?.lastActiveAt && timeAgo(items[0].lastActiveAt);
+  const meta =
+    items.length === 0
+      ? "Nothing recent"
+      : `${items.length} ${items.length === 1 ? "project" : "projects"}${latest ? ` · latest ${latest}` : ""}`;
+
   return (
-    <section
-      id="now"
-      className="mb-8 border-4 border-black bg-[#fffaf0] p-6 shadow-[8px_8px_0_#000]"
-    >
-      <h2 className="mb-4 text-4xl uppercase tracking-wider">Currently working on</h2>
+    <Section id="now" title="Currently working on" meta={meta} open={open} onToggle={onToggle}>
       {items.length === 0 ? (
         <p className="text-2xl text-[#1f2937]">Nothing pushed in the last couple of weeks.</p>
       ) : (
@@ -80,6 +83,6 @@ export default function NowSection() {
           </article>
         ))
       )}
-    </section>
+    </Section>
   );
 }

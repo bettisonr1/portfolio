@@ -48,32 +48,31 @@ terraform init
 terraform plan
 ```
 
-## Deployment Model (Skeleton)
+## Deployment Model
 
-- Frontend: built in CI and uploaded to S3 static website bucket.
-- Backend: containerized with Docker and intended for ECS Fargate.
+- Frontend: built in CI and uploaded to the S3 bucket behind CloudFront (see "Site deploys" below, once enabled).
+- Backend: containerized with Docker and intended for ECS Fargate (not deployed yet).
 - MongoDB: expected to be provided as `MONGODB_URI` (for example MongoDB Atlas).
-- Terraform outputs provide deploy targets to CI.
+- Infrastructure: Terraform in `infra/terraform`, with state in S3 (`portfolio-terraform-state-<account-id>`, key `portfolio/prod/terraform.tfstate`, locked with an S3 lock file).
 
 ## GitHub Actions
 
-Workflow file: `.github/workflows/ci-cd.yml`
+| Workflow | Runs on | Does |
+| --- | --- | --- |
+| `ci-cd.yml` (CI) | PRs and pushes to `main` | Builds the frontend, smoke-checks the backend |
+| `terraform.yml` | PRs and pushes to `main` that touch `infra/terraform/**` | PR: fmt, validate, plan, posts the plan as a comment. Push to `main`: plans again and, if there are changes, applies that exact plan after the `production` environment allows it |
 
-On push to `main`:
-- installs dependencies
-- runs basic frontend/backend checks
-- builds frontend
-- runs Terraform plan/apply
-- syncs frontend build to S3
+Terraform never runs on pushes that don't touch `infra/terraform/**`.
 
-## Required GitHub Secrets
+## One-time AWS and GitHub setup for Terraform
 
-- `AWS_ROLE_TO_ASSUME` (recommended with OIDC)
-- `AWS_REGION`
-- `TF_STATE_BUCKET` (if you later move to remote backend)
-- `TF_STATE_KEY` (if you later move to remote backend)
-
-You can also switch to access key secrets if needed (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`).
+1. GitHub OIDC identity provider in IAM (`token.actions.githubusercontent.com`, audience `sts.amazonaws.com`).
+2. Two IAM roles trusting that provider:
+   - Plan role: trust `repo:bettisonr1/portfolio:pull_request` and `repo:bettisonr1/portfolio:ref:refs/heads/main`; read-only access to the managed resources and to the state bucket.
+   - Apply role: trust `repo:bettisonr1/portfolio:environment:production`; permission to manage the resources in this Terraform and read/write the state bucket.
+3. GitHub environment `production`, limited to the `main` branch. Add a required reviewer if you want an approval click before each apply.
+4. Repository variables (Settings, Secrets and variables, Actions, Variables): `AWS_REGION`, `TF_PLAN_ROLE_ARN`, `TF_APPLY_ROLE_ARN`.
+5. Branch protection on `main`: require pull requests and the `plan` check.
 
 ## Next Steps
 

@@ -2,14 +2,14 @@
 // deploy workflow publishes it. A contact field left empty ("") is hidden.
 
 const profile = {
-  name: "TODO",
+  name: "Rob Bettison",
   tagline: "Software Engineer | Builder | Problem Solver",
-  email: "TODO",
+  email: "bettison.rob1@gmail.com",
   phone: "",
   location: "",
-  linkedin: "TODO",
+  linkedin: "https://www.linkedin.com/in/rob-bettison-266916ba/",
   github: "https://github.com/bettisonr1",
-  cv: "/cv.pdf"
+  cv: "" // e.g. "/cv.pdf" with the file in frontend/public/
 };
 
 export default profile;

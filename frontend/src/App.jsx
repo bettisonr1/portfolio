@@ -1,3 +1,5 @@
+import NowSection from "./NowSection";
+
 const blogPosts = [
   {
     id: 1,
@@ -47,6 +49,8 @@ export default function App() {
           </a>
         </div>
       </header>
+
+      <NowSection />
 
       <section
         id="blog"

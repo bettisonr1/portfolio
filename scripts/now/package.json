@@ -1,0 +1,17 @@
+{
+  "name": "portfolio-now",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Builds now.json, the site's \"Currently working on\" feed, from recent GitHub activity",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "generate": "node generate.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0"
+  }
+}

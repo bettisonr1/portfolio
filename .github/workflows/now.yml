@@ -1,0 +1,113 @@
+name: Now feed
+
+# Rebuilds the site's "Currently working on" section once a day.
+# Reads recent public GitHub activity, summarises each active repo with Claude
+# (only repos whose commits changed since the last run), and publishes
+# data/now.json to the site bucket. Can also be run by hand from the Actions tab.
+
+on:
+  schedule:
+    - cron: "23 6 * * *" # daily, 06:23 UTC
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "scripts/now/**"
+      - ".github/workflows/now.yml"
+
+concurrency:
+  group: now-feed
+  cancel-in-progress: false
+
+jobs:
+  test:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: scripts/now/package-lock.json
+
+      - name: Install and test
+        working-directory: scripts/now
+        run: |
+          npm ci
+          npm test
+
+  publish:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      SITE_URL: ${{ vars.SITE_URL || 'https://robbettison.com' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: scripts/now/package-lock.json
+
+      - name: Install dependencies
+        working-directory: scripts/now
+        run: npm ci
+
+      - name: Build now.json
+        id: build
+        working-directory: scripts/now
+        env:
+          GITHUB_USER: ${{ vars.NOW_GITHUB_USER || github.repository_owner }}
+          GITHUB_TOKEN: ${{ github.token }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          NOW_MODEL: ${{ vars.NOW_MODEL }}
+          NOW_REPOS: ${{ vars.NOW_REPOS }}
+          NOW_EXCLUDE: ${{ vars.NOW_EXCLUDE }}
+          NOW_LOOKBACK_DAYS: ${{ vars.NOW_LOOKBACK_DAYS }}
+          NOW_MAX_REPOS: ${{ vars.NOW_MAX_REPOS }}
+          NOW_PREVIOUS_URL: ${{ env.SITE_URL }}/data/now.json
+          NOW_OUTPUT: now.json
+        run: node generate.mjs
+
+      - name: Add feed to job summary
+        run: |
+          {
+            echo "## now.json (changed: ${{ steps.build.outputs.changed }})"
+            echo '```json'
+            cat scripts/now/now.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Configure AWS credentials (OIDC, deploy role)
+        if: steps.build.outputs.changed == 'true'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Upload now.json
+        if: steps.build.outputs.changed == 'true'
+        env:
+          SITE_BUCKET: ${{ vars.SITE_BUCKET }}
+        run: |
+          aws s3 cp scripts/now/now.json "s3://${SITE_BUCKET}/data/now.json" \
+            --content-type "application/json" --cache-control "no-cache"
+
+      - name: Invalidate CloudFront cache for now.json
+        if: steps.build.outputs.changed == 'true'
+        env:
+          DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id "${DISTRIBUTION_ID}" --paths "/data/now.json"

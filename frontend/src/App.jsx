@@ -56,9 +56,6 @@ export default function App() {
   return (
     <main className="mx-auto max-w-4xl px-4 py-10 md:px-8">
       <header className="mb-8 border-4 border-black bg-[#fef7d7] p-6 shadow-[8px_8px_0_#000]">
-        <p className="mb-2 inline-block border-2 border-black bg-[#ffcf56] px-2 py-1 text-lg uppercase tracking-wider">
-          Retro Portfolio Mode
-        </p>
         <h1 className="mb-2 text-5xl uppercase tracking-widest text-[#0f172a]">
           {profile.name}
         </h1>

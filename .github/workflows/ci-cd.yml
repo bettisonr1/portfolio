@@ -1,4 +1,4 @@
-name: CI/CD
+name: CI
 
 on:
   push:
@@ -7,11 +7,7 @@ on:
     branches: [main]
 
 permissions:
-  id-token: write
   contents: read
-
-env:
-  AWS_REGION: ${{ secrets.AWS_REGION }}
 
 jobs:
   build-and-test:
@@ -39,55 +35,3 @@ jobs:
 
       - name: Backend smoke check
         run: node --check backend/src/index.js
-
-  deploy:
-    if: github.ref == 'refs/heads/main'
-    needs: build-and-test
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
-          aws-region: ${{ env.AWS_REGION }}
-
-      - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
-
-      - name: Terraform Init
-        working-directory: infra/terraform
-        run: terraform init
-
-      - name: Terraform Plan
-        working-directory: infra/terraform
-        run: terraform plan -out=tfplan
-
-      - name: Terraform Apply
-        working-directory: infra/terraform
-        run: terraform apply -auto-approve tfplan
-
-      - name: Resolve frontend bucket name
-        id: tf_outputs
-        working-directory: infra/terraform
-        run: echo "bucket=$(terraform output -raw frontend_bucket_name)" >> "$GITHUB_OUTPUT"
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Build frontend
-        working-directory: frontend
-        run: |
-          npm install
-          npm run build
-
-      - name: Upload frontend build
-        run: aws s3 sync frontend/dist "s3://${{ steps.tf_outputs.outputs.bucket }}" --delete
-
-      - name: Backend deploy placeholder
-        run: |
-          echo "TODO: Build/push backend image to ECR and deploy ECS service"

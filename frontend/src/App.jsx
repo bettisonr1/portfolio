@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import BlogSection from "./BlogSection";
 import NowSection from "./NowSection";
 import Section from "./Section";
 import profile from "./profile";
@@ -13,19 +14,6 @@ const contacts = [
   profile.linkedin && { label: "LinkedIn", href: profile.linkedin, text: display(profile.linkedin) },
   profile.github && { label: "GitHub", href: profile.github, text: display(profile.github) }
 ].filter(Boolean);
-
-const blogPosts = [
-  {
-    id: 1,
-    title: "Welcome to my portfolio",
-    excerpt: "This is where I will share updates, lessons, and project stories."
-  },
-  {
-    id: 2,
-    title: "Building in public",
-    excerpt: "I plan to document architecture, failures, and wins as I grow."
-  }
-];
 
 const SECTIONS = ["now", "blog", "contact"];
 
@@ -106,23 +94,7 @@ export default function App() {
 
         <NowSection open={open.now} onToggle={toggle("now")} />
 
-        <Section
-          id="blog"
-          title="Blog"
-          meta={`${blogPosts.length} ${blogPosts.length === 1 ? "post" : "posts"}`}
-          open={open.blog}
-          onToggle={toggle("blog")}
-        >
-          {blogPosts.map((post) => (
-            <article
-              key={post.id}
-              className="mb-4 border-2 border-black bg-[#d9ffd2] p-4 last:mb-0"
-            >
-              <h3 className="mb-2 text-3xl uppercase tracking-wide">{post.title}</h3>
-              <p className="text-2xl leading-7 text-[#1f2937]">{post.excerpt}</p>
-            </article>
-          ))}
-        </Section>
+        <BlogSection open={open.blog} onToggle={toggle("blog")} />
 
         <Section
           id="contact"

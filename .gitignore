@@ -11,3 +11,7 @@ coverage/
 *.tfstate
 *.tfstate.*
 *.log
+
+# Feed files written by scripts/now when run locally
+scripts/now/now.json
+scripts/now/blog.json

@@ -54,7 +54,10 @@ export default function App() {
   }, []);
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-10 md:px-8">
+    // Desktop (lg+): two columns, with the About card pinned on the left while
+    // the sections scroll past on the right. Below lg it stays one column.
+    // The header is styled from here so its own markup stays unchanged.
+    <main className="mx-auto max-w-4xl px-4 py-10 md:px-8 lg:grid lg:max-w-7xl lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-start lg:gap-10 lg:[&>header]:sticky lg:[&>header]:top-10 lg:[&>header]:mb-0 lg:[&>header]:max-h-[calc(100vh-5rem)] lg:[&>header]:overflow-y-auto">
       <header className="mb-8 border-4 border-black bg-[#fef7d7] p-6 shadow-[8px_8px_0_#000]">
         <h1 className="mb-2 text-5xl uppercase tracking-widest text-[#0f172a]">
           {profile.name}
@@ -90,60 +93,62 @@ export default function App() {
         </div>
       </header>
 
-      <div className="-mt-3 mb-3 flex justify-end">
-        <button
-          type="button"
-          onClick={() => setOpen(Object.fromEntries(SECTIONS.map((id) => [id, !allOpen])))}
-          className="border-2 border-black bg-[#fffaf0] px-3 py-1.5 text-lg uppercase hover:bg-[#ffcf56]"
-        >
-          {allOpen ? "Close all" : "Open all"}
-        </button>
-      </div>
-
-      <NowSection open={open.now} onToggle={toggle("now")} />
-
-      <Section
-        id="blog"
-        title="Blog"
-        meta={`${blogPosts.length} ${blogPosts.length === 1 ? "post" : "posts"}`}
-        open={open.blog}
-        onToggle={toggle("blog")}
-      >
-        {blogPosts.map((post) => (
-          <article
-            key={post.id}
-            className="mb-4 border-2 border-black bg-[#d9ffd2] p-4 last:mb-0"
+      <div>
+        <div className="-mt-3 mb-3 flex justify-end lg:mt-0">
+          <button
+            type="button"
+            onClick={() => setOpen(Object.fromEntries(SECTIONS.map((id) => [id, !allOpen])))}
+            className="border-2 border-black bg-[#fffaf0] px-3 py-1.5 text-lg uppercase hover:bg-[#ffcf56]"
           >
-            <h3 className="mb-2 text-3xl uppercase tracking-wide">{post.title}</h3>
-            <p className="text-2xl leading-7 text-[#1f2937]">{post.excerpt}</p>
-          </article>
-        ))}
-      </Section>
+            {allOpen ? "Close all" : "Open all"}
+          </button>
+        </div>
 
-      <Section
-        id="contact"
-        title="Contact"
-        meta={contacts.map(({ label }) => label).join(" · ")}
-        open={open.contact}
-        onToggle={toggle("contact")}
-      >
-        {contacts.map(({ label, href, text }) => (
-          <p key={label} className="mb-2 text-2xl last:mb-0">
-            {label}:{" "}
-            {href ? (
-              <a
-                href={href}
-                className="underline decoration-2 underline-offset-4 [overflow-wrap:anywhere] hover:bg-[#ffcf56]"
-                {...(href.startsWith("http") && { target: "_blank", rel: "noreferrer" })}
-              >
-                {text}
-              </a>
-            ) : (
-              text
-            )}
-          </p>
-        ))}
-      </Section>
+        <NowSection open={open.now} onToggle={toggle("now")} />
+
+        <Section
+          id="blog"
+          title="Blog"
+          meta={`${blogPosts.length} ${blogPosts.length === 1 ? "post" : "posts"}`}
+          open={open.blog}
+          onToggle={toggle("blog")}
+        >
+          {blogPosts.map((post) => (
+            <article
+              key={post.id}
+              className="mb-4 border-2 border-black bg-[#d9ffd2] p-4 last:mb-0"
+            >
+              <h3 className="mb-2 text-3xl uppercase tracking-wide">{post.title}</h3>
+              <p className="text-2xl leading-7 text-[#1f2937]">{post.excerpt}</p>
+            </article>
+          ))}
+        </Section>
+
+        <Section
+          id="contact"
+          title="Contact"
+          meta={contacts.map(({ label }) => label).join(" · ")}
+          open={open.contact}
+          onToggle={toggle("contact")}
+        >
+          {contacts.map(({ label, href, text }) => (
+            <p key={label} className="mb-2 text-2xl last:mb-0">
+              {label}:{" "}
+              {href ? (
+                <a
+                  href={href}
+                  className="underline decoration-2 underline-offset-4 [overflow-wrap:anywhere] hover:bg-[#ffcf56]"
+                  {...(href.startsWith("http") && { target: "_blank", rel: "noreferrer" })}
+                >
+                  {text}
+                </a>
+              ) : (
+                text
+              )}
+            </p>
+          ))}
+        </Section>
+      </div>
     </main>
   );
 }

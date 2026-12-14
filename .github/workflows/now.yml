@@ -3,7 +3,9 @@ name: Now feed
 # Rebuilds the site's "Currently working on" section once a day.
 # Reads recent public GitHub activity, summarises each active repo with Claude
 # (only repos whose commits changed since the last run), and publishes
-# data/now.json to the site bucket. Can also be run by hand from the Actions tab.
+# data/now.json to the site bucket. Then rebuilds the Blog section's data/blog.json
+# from Rob's Medium RSS feed (Claude writes a teaser for each new post only).
+# Can also be run by hand from the Actions tab.
 
 on:
   schedule:
@@ -40,6 +42,16 @@ jobs:
         run: |
           npm ci
           npm test
+
+      - name: Build blog.json from the test feed (no network, no API key)
+        working-directory: scripts/now
+        env:
+          MEDIUM_USER: example
+          BLOG_FEED_FILE: fixtures/medium-feed.xml
+          BLOG_OUTPUT: blog.json
+        run: |
+          node blog.mjs
+          cat blog.json
 
   publish:
     if: github.event_name != 'pull_request'
@@ -111,3 +123,48 @@ jobs:
         run: |
           aws cloudfront create-invalidation \
             --distribution-id "${DISTRIBUTION_ID}" --paths "/data/now.json"
+
+      # The Blog feed runs after now.json is published, so a Medium outage can't
+      # hold up the "Currently working on" section.
+      - name: Build blog.json
+        id: blog
+        working-directory: scripts/now
+        env:
+          MEDIUM_USER: ${{ vars.MEDIUM_USER || 'rob.bettison94' }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          NOW_MODEL: ${{ vars.NOW_MODEL }}
+          BLOG_PREVIOUS_URL: ${{ env.SITE_URL }}/data/blog.json
+          BLOG_OUTPUT: blog.json
+        run: node blog.mjs
+
+      - name: Add blog feed to job summary
+        run: |
+          {
+            echo "## blog.json (changed: ${{ steps.blog.outputs.changed }})"
+            echo '```json'
+            cat scripts/now/blog.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Configure AWS credentials for blog.json (OIDC, deploy role)
+        if: steps.blog.outputs.changed == 'true'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Upload blog.json
+        if: steps.blog.outputs.changed == 'true'
+        env:
+          SITE_BUCKET: ${{ vars.SITE_BUCKET }}
+        run: |
+          aws s3 cp scripts/now/blog.json "s3://${SITE_BUCKET}/data/blog.json" \
+            --content-type "application/json" --cache-control "no-cache"
+
+      - name: Invalidate CloudFront cache for blog.json
+        if: steps.blog.outputs.changed == 'true'
+        env:
+          DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id "${DISTRIBUTION_ID}" --paths "/data/blog.json"

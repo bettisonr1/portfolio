@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Section from "./Section";
+import { groupPosts } from "./blogTopics";
 import profile from "./profile";
 
 // Blog: reads /data/blog.json, which the daily feed job (.github/workflows/now.yml)
@@ -18,6 +19,7 @@ const linkClass = "underline decoration-2 underline-offset-4 hover:bg-[#ffcf56]"
 
 export default function BlogSection({ open, onToggle }) {
   const [feed, setFeed] = useState(null);
+  const [picked, setPicked] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -38,6 +40,9 @@ export default function BlogSection({ open, onToggle }) {
   }, []);
 
   const posts = feed?.posts ?? [];
+  // Only topics that have posts, Tech first.
+  const groups = groupPosts(posts, profile.blogTopics);
+  const current = groups.find((g) => g.topic === picked) ?? groups[0];
   const profileUrl = feed?.profileUrl || profile.medium;
   const meta = posts.length
     ? `${posts.length} ${posts.length === 1 ? "post" : "posts"} on Medium`
@@ -63,7 +68,25 @@ export default function BlogSection({ open, onToggle }) {
         </p>
       )}
 
-      {posts.map((post) => {
+      {groups.length > 1 && (
+        <div role="group" aria-label="Filter posts by topic" className="mb-4 flex flex-wrap gap-3">
+          {groups.map(({ topic, label, posts: inGroup }) => (
+            <button
+              key={topic}
+              type="button"
+              aria-pressed={topic === current.topic}
+              onClick={() => setPicked(topic)}
+              className={`cursor-pointer border-2 border-black px-3 py-1.5 text-xl hover:bg-[#ffcf56] ${
+                topic === current.topic ? "bg-[#ffcf56] shadow-[3px_3px_0_#000]" : "bg-[#fffaf0]"
+              }`}
+            >
+              {label} ({inGroup.length})
+            </button>
+          ))}
+        </div>
+      )}
+
+      {current?.posts.map((post) => {
         const date = formatDate(post.publishedAt);
         return (
           <article key={post.id} className="mb-4 border-2 border-black bg-[#d9ffd2] p-4 last:mb-0">

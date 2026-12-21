@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import BlogSection from "./BlogSection";
+import ExperienceSection from "./ExperienceSection";
 import NowSection from "./NowSection";
 import Section from "./Section";
 import profile from "./profile";
@@ -15,7 +16,7 @@ const contacts = [
   profile.github && { label: "GitHub", href: profile.github, text: display(profile.github) }
 ].filter(Boolean);
 
-const SECTIONS = ["now", "blog", "contact"];
+const SECTIONS = ["now", "experience", "blog", "contact"];
 
 // Wide screens start with every panel open; phones start with them closed so
 // the whole site fits in about one screen. A #section link opens its panel.
@@ -53,7 +54,26 @@ export default function App() {
         <p className="text-2xl text-[#1f2937]">
           {profile.tagline}
         </p>
+        {profile.about.map((paragraph) => (
+          <p key={paragraph} className="mt-3 text-xl leading-6 text-[#1f2937]">
+            {paragraph}
+          </p>
+        ))}
+        <ul aria-label="Skills" className="mt-4 flex flex-wrap gap-2">
+          {profile.skills.map((skill) => (
+            <li key={skill} className="border-2 border-black bg-[#ffcf56] px-2 text-lg">
+              {skill}
+            </li>
+          ))}
+        </ul>
         <div className="mt-5 flex flex-wrap gap-3 text-xl">
+          <a
+            href="#experience"
+            onClick={() => toggle("experience")(true)}
+            className="border-2 border-black bg-[#87d8ff] px-3 py-2 text-black transition hover:-translate-y-0.5 hover:bg-[#63c6f6]"
+          >
+            Experience
+          </a>
           <a
             href="#blog"
             onClick={() => toggle("blog")(true)}
@@ -93,6 +113,8 @@ export default function App() {
         </div>
 
         <NowSection open={open.now} onToggle={toggle("now")} />
+
+        <ExperienceSection open={open.experience} onToggle={toggle("experience")} />
 
         <BlogSection open={open.blog} onToggle={toggle("blog")} />
 
